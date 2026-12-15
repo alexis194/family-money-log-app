@@ -15,7 +15,16 @@ sb.auth.onAuthStateChange((_e, session) => { accessToken = session ? session.acc
 const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 const $ = id => document.getElementById(id) || document.createElement("input");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const rwf = n => Math.round(n || 0).toLocaleString("en-US") + " RWF";
+// Each family picks its currency in the Family tab. "rwf" is kept as the name of the money formatter.
+let currency = "RWF";
+const curDigits = c => { try { return new Intl.NumberFormat("en", { style: "currency", currency: c }).resolvedOptions().maximumFractionDigits; } catch { return 0; } };
+const num = n => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: curDigits(currency) });
+const rwf = n => num(n) + " " + currency;
+const CURRENCIES = [["RWF", "Rwandan franc"], ["KES", "Kenyan shilling"], ["UGX", "Ugandan shilling"], ["TZS", "Tanzanian shilling"],
+  ["BIF", "Burundian franc"], ["CDF", "Congolese franc"], ["ETB", "Ethiopian birr"], ["ZMW", "Zambian kwacha"], ["MWK", "Malawian kwacha"],
+  ["ZAR", "South African rand"], ["NGN", "Nigerian naira"], ["GHS", "Ghanaian cedi"], ["XOF", "West African CFA franc"], ["XAF", "Central African CFA franc"],
+  ["USD", "US dollar"], ["EUR", "Euro"], ["GBP", "British pound"], ["CAD", "Canadian dollar"], ["AUD", "Australian dollar"], ["INR", "Indian rupee"],
+  ["AED", "UAE dirham"], ["CNY", "Chinese yuan"], ["JPY", "Japanese yen"], ["CHF", "Swiss franc"]];
 const emailFor = u => u.trim().toLowerCase() + "@" + EMAIL_DOMAIN;
 
 let me = null, members = [], familyName = "", txs = [], items = [];
@@ -114,8 +123,10 @@ async function loadProfile() {
   if (!me) return false;
   const { data: all } = await sb.from("members").select("*").order("display_name");
   members = all || [];
-  const { data: homes } = await sb.from("households").select("name");
+  const { data: homes } = await sb.from("households").select("name, currency");
   familyName = homes && homes[0] ? homes[0].name : "";
+  currency = (homes && homes[0] && homes[0].currency) || "RWF";
+  applyCurrencyLabels();
   return true;
 }
 
@@ -147,7 +158,7 @@ async function start() {
 }
 
 async function saveParsed(text, source) {
-  const parsed = MoMoParser.parse(text);
+  const parsed = MoMoParser.parse(text, currency);
   const mine = txs.filter(t => t.created_by === me.user_id);
   const rows = [];
   for (const p of parsed) {
@@ -159,7 +170,7 @@ async function saveParsed(text, source) {
     rows.push({
       id: crypto.randomUUID(), household_id: me.household_id, created_by: me.user_id, created_by_name: me.display_name,
       amount: p.amount, fee: p.fee, direction: p.direction, counterparty: p.counterparty, transaction_ref: p.ref,
-      tx_date: date.toISOString(), category: null, note: "", source, source_asset_id: null, raw_text: text.slice(0, 4000), dedupe_key: key,
+      tx_date: date.toISOString(), category: rememberedCategory(p.counterparty), note: "", source, source_asset_id: null, raw_text: text.slice(0, 4000), dedupe_key: key,
     });
   }
   let saved = 0;
@@ -168,6 +179,21 @@ async function saveParsed(text, source) {
     if (!error) { txs.unshift(r); saved++; }
   }
   return saved;
+}
+
+// Payments to someone the family already tagged get the same tag automatically.
+function rememberedCategory(who) {
+  if (!who) return null;
+  const k = who.trim().toLowerCase();
+  const hit = txs.find(t => t.category && (t.counterparty || "").trim().toLowerCase() === k);
+  return hit ? hit.category : null;
+}
+
+function applyCurrencyLabels() {
+  const step = curDigits(currency) ? "0.01" : "1";
+  const ea = document.getElementById("eAmount");
+  if (ea) { ea.step = step; ea.inputMode = step === "1" ? "numeric" : "decimal"; }
+  const lab = document.querySelector('label[for="eAmount"]'); if (lab) lab.textContent = `Amount (${currency})`;
 }
 
 // ---------- screenshots ----------
@@ -237,7 +263,7 @@ function txTile(t, withTags) {
   const c = catOf(t.category);
   const d = new Date(t.tx_date);
   return `<div class="ttile fade" data-id="${esc(t.id)}" role="button" tabindex="0" style="border-top-color:${c ? c.color : "var(--gray)"}">
-    <div class="amt">${Math.round(t.amount).toLocaleString("en-US")} <small style="font-size:13px;font-weight:600">RWF</small></div>
+    <div class="amt">${num(t.amount)} <small style="font-size:13px;font-weight:600">${currency}</small></div>
     <div class="who">${esc(t.counterparty || "Expense")}</div>
     <div class="meta">${esc(d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${esc(t.created_by_name || "")}</div>
     ${withTags ? `<div class="tag3">${CATS.map(k => `<button class="b-${k.id}" data-tag="${k.id}" data-id="${esc(t.id)}" type="button">${k.label}</button>`).join("")}</div>`
@@ -275,7 +301,7 @@ function renderToday() {
   const month = monthTxs(now);
   const M = totals(month);
   $("heroOut").textContent = rwf(M.out);
-  $("heroChips").innerHTML = CATS.map(c => `<span class="hc">${c.label}: ${Math.round(M.byCat(c.id)).toLocaleString("en-US")}</span>`).join("")
+  $("heroChips").innerHTML = CATS.map(c => `<span class="hc">${c.label}: ${num(M.byCat(c.id))}</span>`).join("")
     + `<span class="hc">${month.length} expense${month.length === 1 ? "" : "s"}</span>`;
   const openItems = items.filter(i => !i.done).length, dueN = items.filter(isDue).length;
   $("tileBuy").textContent = openItems ? `${openItems} to buy${dueN ? `, ${dueN} due` : ""}` : "Shopping list";
@@ -397,9 +423,57 @@ function renderFamily() {
     : "This deletes your sign-in. Expenses you logged stay in the family list. This cannot be undone.";
   $("addMemberCard").classList.toggle("hidden", !owner);
   $("spouseCard").classList.toggle("hidden", !owner);
+  $("curSelect").innerHTML = CURRENCIES.map(([c, n]) => `<option value="${c}"${c === currency ? " selected" : ""}>${c}, ${n}</option>`).join("")
+    + (CURRENCIES.some(([c]) => c === currency) ? "" : `<option value="${esc(currency)}" selected>${esc(currency)}</option>`);
+  $("curSelect").disabled = !owner;
+  $("curSave").classList.toggle("hidden", !owner);
+  $("curNote").textContent = owner ? "All amounts in the app use this currency. Pick the one your family pays in."
+    : `Your family uses ${currency}. Only the family owner can change it.`;
+  renderShortcutStatus();
   $("famList").querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click", () => openPassword(b.dataset.reset)));
   $("famList").querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => openRemove(b.dataset.remove, b.dataset.name)));
 }
+
+$("curSave").addEventListener("click", async () => {
+  $("curErr").textContent = "";
+  const code = $("curSelect").value;
+  try {
+    const r = await callAccounts({ action: "set_currency", currency: code });
+    currency = r.currency || code;
+    applyCurrencyLabels();
+    toast("Currency set to " + currency);
+    render();
+  } catch (err) { $("curErr").textContent = err.message; }
+});
+
+// ---------- iPhone Shortcuts connection ----------
+const SHORTCUT_URL = SUPABASE_URL + "/functions/v1/log-sms";
+async function renderShortcutStatus() {
+  try {
+    const { data } = await sb.rpc("my_shortcut_status");
+    const s = data && data[0];
+    $("scStatus").textContent = s ? `Connected${s.last_used_at ? ". Last message received " + fmtDate(s.last_used_at) : ". Waiting for the first message"}.` : "Not connected yet.";
+    $("scMake").textContent = s ? "Get a new key" : "Get my Shortcuts key";
+    $("scOff").classList.toggle("hidden", !s);
+  } catch { $("scStatus").textContent = ""; }
+}
+$("scMake").addEventListener("click", async () => {
+  try {
+    const r = await callAccounts({ action: "shortcut_key" });
+    $("scUrl").value = SHORTCUT_URL; $("scKey").value = r.key;
+    $("scBox").classList.remove("hidden");
+    renderShortcutStatus();
+  } catch (err) { toast(err.message); }
+});
+$("scOff").addEventListener("click", async () => {
+  try { await callAccounts({ action: "shortcut_off" }); $("scBox").classList.add("hidden"); $("scKey").value = ""; toast("Shortcuts turned off"); renderShortcutStatus(); }
+  catch (err) { toast(err.message); }
+});
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+  const v = $(b.dataset.copy).value;
+  try { await navigator.clipboard.writeText(v); } catch { $(b.dataset.copy).select(); document.execCommand && document.execCommand("copy"); }
+  toast("Copied");
+}));
 
 $("memberForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -554,10 +628,10 @@ $("addManual").addEventListener("click", () => openEdit(null));
 
 // ---------- CSV ----------
 function csv(list, name) {
-  const head = ["Date", "Logged by", "Amount (RWF)", "Fee (RWF)", "Category", "Other party", "Transaction ID", "Note", "Source"];
+  const head = ["Date", "Logged by", `Amount (${currency})`, `Fee (${currency})`, "Category", "Other party", "Transaction ID", "Note", "Source"];
   const rows = list.slice().sort((a, b) => new Date(a.tx_date) - new Date(b.tx_date)).map(t => [
     new Date(t.tx_date).toLocaleString("en-GB"), t.created_by_name || "",
-    Math.round(t.amount), t.fee ?? "", catOf(t.category)?.label || "Not tagged", t.counterparty || "", t.transaction_ref || "", t.note || "", t.source]);
+    Number(t.amount), t.fee ?? "", catOf(t.category)?.label || "Not tagged", t.counterparty || "", t.transaction_ref || "", t.note || "", t.source]);
   const text = [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   if (Native) { nativeShareCsv(name + ".csv", text); return; }
   const a = document.createElement("a");
@@ -717,7 +791,7 @@ async function readPaper(file, hint) {
     res = await fetch(SUPABASE_URL + "/functions/v1/read-paper", {
       method: "POST", signal: ctl.signal,
       headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + token },
-      body: JSON.stringify({ image, mediaType: "image/jpeg", hint }),
+      body: JSON.stringify({ image, mediaType: "image/jpeg", hint, currency }),
     });
   } catch {
     throw new Error("The paper reader took too long or there is no internet. Try again.");
@@ -767,7 +841,7 @@ function confirmTransactions(all, msgEl) {
   const today = new Date().toISOString().slice(0, 10);
   smallDialog(`<h2>Expenses found (${list.length})</h2><p class="muted">Check each one. Untick anything wrong.</p>
     ${list.map((t, i) => `<div style="margin:8px 0;padding-top:8px;border-top:1px solid var(--line)">
-      <div class="row"><input type="checkbox" checked id="tk${i}" style="width:24px;height:24px;flex:none"><input id="ta${i}" type="number" inputmode="numeric" value="${esc(t.amount || "")}" placeholder="Amount RWF"></div>
+      <div class="row"><input type="checkbox" checked id="tk${i}" style="width:24px;height:24px;flex:none"><input id="ta${i}" type="number" step="any" inputmode="decimal" value="${esc(t.amount || "")}" placeholder="Amount ${currency}"></div>
       <div class="row" style="margin-top:6px">
        <select id="tc${i}"><option value="">Not tagged</option>${CATS.map(c => `<option value="${c.id}"${t.category === c.id ? " selected" : ""}>${c.label}</option>`).join("")}</select></div>
       <input id="tw${i}" value="${esc(t.counterparty || "")}" placeholder="Shop or person" style="margin-top:6px">

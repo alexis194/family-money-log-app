@@ -264,6 +264,43 @@ dialog .in{padding:18px}
    <div id="famList"></div>
    <p class="muted" id="famNote"></p>
   </div>
+  <div class="card">
+   <h2>Currency</h2>
+   <p class="muted" id="curNote">All amounts in the app use this currency.</p>
+   <div class="row">
+    <select id="curSelect" aria-label="Family currency" style="flex:1;min-height:44px;border-radius:12px;padding:0 10px;font-size:16px"></select>
+    <button class="primary" id="curSave" type="button" style="flex:none">Save</button>
+   </div>
+   <p class="err" id="curErr"></p>
+  </div>
+  <div class="card">
+   <h2>Connect iPhone Shortcuts</h2>
+   <p class="muted">Your own iPhone Shortcut can send each mobile money SMS here the moment it arrives. The expense is saved straight away, and if you already tagged that person or shop before, it is sorted into Family expenses or Work for you.</p>
+   <p class="muted" id="scStatus"></p>
+   <div class="row" style="margin-top:8px">
+    <button class="primary" id="scMake" type="button">Get my Shortcuts key</button>
+    <button class="ghost hidden" id="scOff" type="button" style="color:var(--red)">Turn off</button>
+   </div>
+   <div id="scBox" class="hidden" style="margin-top:12px">
+    <p class="ok">Copy these two into your Shortcut. The key is shown only once; if you lose it, get a new one.</p>
+    <label for="scUrl">Web address (URL)</label>
+    <div class="row"><input id="scUrl" readonly><button class="ghost" type="button" data-copy="scUrl" style="flex:none">Copy</button></div>
+    <label for="scKey">Your key</label>
+    <div class="row"><input id="scKey" readonly autocapitalize="none" spellcheck="false"><button class="ghost" type="button" data-copy="scKey" style="flex:none">Copy</button></div>
+   </div>
+   <details style="margin-top:12px">
+    <summary style="font-weight:600;cursor:pointer">How to make the Shortcut</summary>
+    <ol class="muted" style="padding-left:20px;line-height:1.6">
+     <li>Open the Shortcuts app, tap Automation, then New Automation (+).</li>
+     <li>Choose Message. Set Sender to your mobile money sender (for example M-Money) or Message Contains to RWF. Choose Run Immediately.</li>
+     <li>Add the action Get Contents of URL. Paste the web address above. Tap Show More, set Method to POST and Request Body to JSON.</li>
+     <li>Add field key (Text) and paste your key. Add field text (Text) and choose Shortcut Input (the message).</li>
+     <li>Optional: add field category with family or work to sort everything from that sender one way.</li>
+     <li>Add the action Show Notification and choose Contents of URL. Tap Done.</li>
+    </ol>
+    <p class="muted">You can test it without waiting for an SMS: the Shortcut also works from the Share menu on a copied message.</p>
+   </details>
+  </div>
   <div class="card hidden" id="addMemberCard">
    <h2>Add a family member</h2>
    <form id="memberForm">
@@ -325,7 +362,7 @@ dialog .in{padding:18px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="parser.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="parser.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
