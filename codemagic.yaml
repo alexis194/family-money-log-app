@@ -25,6 +25,24 @@ workflows:
           if [ ! -d ios ]; then npx cap add ios; fi
       - name: App icon and splash
         script: npx capacitor-assets generate --ios --iconBackgroundColor '#13204a' --splashBackgroundColor '#13204a'
+      - name: Set minimum iOS to 15 (needed by Xcode 27)
+        script: |
+          cd ios/App
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" Podfile
+          sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" App.xcodeproj/project.pbxproj
+          if ! grep -q "FMLOG_MIN_IOS" Podfile; then
+            cat >> Podfile <<'RUBY'
+
+          # FMLOG_MIN_IOS: every pod must target iOS 15 for Xcode 27
+          post_integrate do |installer|
+            installer.pods_project.targets.each do |t|
+              t.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0' }
+            end
+            installer.pods_project.save
+          end
+          RUBY
+          fi
+          grep -n "platform :ios" Podfile
       - name: Copy the web app into iOS
         script: npx cap sync ios
       - name: Permissions and settings
