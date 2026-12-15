@@ -1,0 +1,14 @@
+{
+  "appId": "com.amani.familymoneylog",
+  "appName": "Family Money",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#13204a"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#FFCC00"
+    }
+  }
+}

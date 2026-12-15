@@ -1,0 +1,55 @@
+# Codemagic builds the Family Money Log iPhone app and sends it to TestFlight.
+# Before the first build:
+#   1. Apple Developer: register the bundle ID com.amani.familymoneylog
+#   2. App Store Connect: create the app "Family Money Log" with that bundle ID
+#   3. Codemagic > Team settings > Integrations > App Store Connect: the key name below must match yours
+workflows:
+  family-money-log-ios:
+    name: Family Money Log iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: CodemagicAPIKey
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.amani.familymoneylog
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install packages
+        script: npm install
+      - name: Create the iOS project
+        script: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+      - name: App icon and splash
+        script: npx capacitor-assets generate --ios --iconBackgroundColor '#13204a' --splashBackgroundColor '#13204a'
+      - name: Copy the web app into iOS
+        script: npx cap sync ios
+      - name: Permissions and settings
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :NSCameraUsageDescription" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Take a photo of a receipt or shopping list so Family Money Log can read it.'" $PLIST
+          /usr/libexec/PlistBuddy -c "Delete :NSPhotoLibraryUsageDescription" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Choose screenshots of mobile money messages or photos of receipts to log your family expenses.'" $PLIST
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Family Money'" $PLIST || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Family Money'" $PLIST
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Set version and build number
+        script: |
+          cd ios/App
+          agvtool new-marketing-version 1.0
+          agvtool new-version -all $BUILD_NUMBER
+      - name: Build the app
+        script: xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
