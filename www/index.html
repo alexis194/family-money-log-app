@@ -268,8 +268,8 @@ dialog .in{padding:18px}
    <h2>Currency</h2>
    <p class="muted" id="curNote">All amounts in the app use this currency.</p>
    <div class="row">
-    <select id="curSelect" aria-label="Family currency" style="flex:1;min-height:44px;border-radius:12px;padding:0 10px;font-size:16px"></select>
-    <button class="primary" id="curSave" type="button" style="flex:none">Save</button>
+    <select id="curSelect" aria-label="Family currency" style="flex:1;min-width:0;width:auto;min-height:44px;border-radius:12px;padding:0 10px;font-size:16px"></select>
+    <button class="primary" id="curSave" type="button" style="flex:none;width:auto;padding:0 22px">Save</button>
    </div>
    <p class="err" id="curErr"></p>
   </div>
@@ -284,9 +284,9 @@ dialog .in{padding:18px}
    <div id="scBox" class="hidden" style="margin-top:12px">
     <p class="ok">Copy these two into your Shortcut. The key is shown only once; if you lose it, get a new one.</p>
     <label for="scUrl">Web address (URL)</label>
-    <div class="row"><input id="scUrl" readonly><button class="ghost" type="button" data-copy="scUrl" style="flex:none">Copy</button></div>
+    <div class="row"><input id="scUrl" readonly><button class="ghost" type="button" data-copy="scUrl" style="flex:none;width:auto;padding:0 16px">Copy</button></div>
     <label for="scKey">Your key</label>
-    <div class="row"><input id="scKey" readonly autocapitalize="none" spellcheck="false"><button class="ghost" type="button" data-copy="scKey" style="flex:none">Copy</button></div>
+    <div class="row"><input id="scKey" readonly autocapitalize="none" spellcheck="false"><button class="ghost" type="button" data-copy="scKey" style="flex:none;width:auto;padding:0 16px">Copy</button></div>
    </div>
    <details style="margin-top:12px">
     <summary style="font-weight:600;cursor:pointer">How to make the Shortcut</summary>
@@ -362,7 +362,7 @@ dialog .in{padding:18px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="parser.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="parser.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
