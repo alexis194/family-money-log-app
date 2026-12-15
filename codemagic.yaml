@@ -14,7 +14,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.amani.familymoneylog
-      node: 20
+      node: 22
       xcode: latest
       cocoapods: default
     scripts:
@@ -45,7 +45,12 @@ workflows:
           agvtool new-marketing-version 1.0
           agvtool new-version -all $BUILD_NUMBER
       - name: Build the app
-        script: xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App"
+        script: |
+          xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App" || {
+            echo "===== Xcode errors ====="
+            grep -h -E "error:|error :|Error:" /tmp/xcodebuild_logs/*.log | sort -u | head -60
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
