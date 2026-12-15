@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Money Log</title>
+<meta name="description" content="Family Money Log helps families manage their expenses together: read MoMo screenshots and receipts, tag Family expenses or Work, keep a shopping list, and see a monthly report.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Family Money">
+<meta name="theme-color" content="#ffcc00">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0e1320);--card:light-dark(#fff,#182033);--ink:light-dark(#111827,#eef1f7);--soft:light-dark(#5b6475,#a9b2c3);--line:light-dark(#e3e6ed,#2a3449);--y:#ffcc00;--navy:#13204a;--personal:#2f6fed;--work:#f08a00;--family:#1f9d55;--gray:#8a93a5;--red:#d93838}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:600;min-height:44px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.top{background:var(--y);color:#13204a;padding:calc(14px + env(safe-area-inset-top)) 0 14px}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font-size:26px}
+.top small{font-weight:600}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:14px 0;border:1px solid var(--line)}
+.card h2{font-size:19px;margin-bottom:10px}
+.primary{background:var(--navy);color:#fff;width:100%}
+.ghost{background:transparent;border:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.muted{color:var(--soft);font-size:14px}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+.ok{color:var(--family);font-size:14px;margin-top:8px}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.tx:first-of-type{border-top:0}
+.tx b{display:block}
+.tx .amt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tx .in{color:var(--family)}
+.tag3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.tag3 button{color:#fff;padding:10px 6px}
+.b-personal{background:var(--personal)}.b-work{background:var(--work)}.b-family{background:var(--family)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:12px;padding:12px}
+.stat span{font-size:13px;color:var(--soft)}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.days{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line)}
+.days i{flex:1;background:var(--y);border-radius:3px 3px 0 0;min-height:2px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border-radius:0;font-size:12px;color:var(--soft);padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{color:var(--ink)}
+nav svg{width:22px;height:22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{background:var(--bg);border:1px solid var(--line);padding:8px 12px;min-height:38px}
+.chips button.on{background:var(--navy);color:#fff}
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .in{padding:18px}
+.hidden{display:none!important}
+.native #printBtn{display:none!important}
+/* home tiles */
+.hero{background:var(--navy);color:#fff;border-radius:20px;padding:18px;margin:14px 0}
+.hero span{font-size:14px;opacity:.85}
+.hero b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:34px;line-height:1.1;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.heroChips{display:flex;gap:8px;flex-wrap:wrap}
+.hc{border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:rgba(255,255,255,.14)}
+#todayTotals .hc{background:var(--card);border:1px solid var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;min-height:118px;text-align:left;display:flex;flex-direction:column;gap:4px;justify-content:flex-end;font-weight:400;transition:transform .12s ease, box-shadow .12s ease}
+.tile .ic{font-style:normal;font-size:28px;margin-bottom:auto}
+.tile b{font-size:17px}
+.tile span{font-size:13px;color:var(--soft)}
+.tile:active,.ttile:active{transform:scale(.96)}
+.t-yellow{background:var(--y);border-color:var(--y);color:#13204a}.t-yellow span{color:#3d3a1a}
+.t-navy{background:var(--navy);border-color:var(--navy);color:#fff}.t-navy span{color:#c9d2ec}
+.sec{font-size:20px;margin:20px 0 10px}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ttile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:transform .12s ease;border-top:5px solid var(--gray)}
+.ttile .amt{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.ttile .amt.in{color:var(--family)}
+.ttile .who{font-weight:600;overflow-wrap:anywhere}
+.ttile .meta{font-size:12px;color:var(--soft)}
+.chip{align-self:flex-start;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--bg);margin-top:4px}
+.ttile .tag3{margin-top:8px;grid-template-columns:minmax(0,1fr)}
+.ttile .tag3 button{padding:9px 6px;font-size:14px;min-height:40px}
+.fade{animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s ease;z-index:10;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* shopping tiles */
+#toBuy,#bought{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){#toBuy,#bought{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#toBuy>p,#bought>p{grid-column:1/-1}
+#v-buy .item{flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px;position:relative;gap:6px}
+#v-buy .item .done{position:absolute;top:10px;right:10px;width:40px;height:40px}
+#v-buy .item .txt{padding-right:44px}
+#v-buy .item .txt b{font-size:17px}
+#v-buy .item .acts{flex-direction:column}
+#v-buy .item .acts button{width:100%}
+.badge{position:absolute;top:-6px;right:-12px;background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;line-height:18px}
+.item{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .done{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--family);background:transparent;padding:0;color:var(--family);font-size:20px}
+.item .done.on{background:var(--family);color:#fff}
+.item .txt{flex:1}
+.item .due{color:var(--red);font-weight:600}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.item .acts button{min-height:36px;padding:6px 10px;font-size:14px}
+.duebar{background:var(--work);color:#fff;border-radius:14px;padding:12px 14px;margin:14px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.duebar button{background:#fff;color:#13204a;min-height:38px;padding:6px 12px}
+.progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--family);width:0;transition:width .3s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{nav,.top,.noprint{display:none!important}body{padding:0;background:#fff;color:#000}.card{border:0}}
+</style>
+</head>
+<body>
+
+<header class="top">
+ <div class="wrap">
+  <div><h1>Family Money Log</h1><small style="font-weight:500;opacity:.8">Helping families manage their expenses together</small></div>
+  <small id="who"></small>
+ </div>
+</header>
+
+<main class="wrap">
+
+ <!-- SIGN IN -->
+ <section id="v-login" class="hidden">
+  <div class="card">
+   <h2 id="loginTitle">Sign in</h2>
+   <p class="muted" id="loginHelp">Use the username and password your family owner gave you.</p>
+   <form id="loginForm">
+    <div id="regFields" class="hidden">
+     <label for="fFamily">Family name</label><input id="fFamily" autocomplete="off">
+     <label for="fName">Your name</label><input id="fName" autocomplete="name">
+    </div>
+    <label for="fUser">Username</label><input id="fUser" autocapitalize="none" autocomplete="username" spellcheck="false">
+    <label for="fPass">Password (8 characters or more)</label><input id="fPass" type="password" autocomplete="current-password">
+    <label for="fPass2">Type the password again</label><input id="fPass2" type="password" autocomplete="current-password">
+    <p class="err" id="loginErr"></p>
+    <button class="primary" id="loginBtn" type="submit">Sign in</button>
+   </form>
+   <button class="ghost" id="toggleReg" style="width:100%;margin-top:10px" type="button">New here? Create a family account</button>
+  </div>
+ </section>
+
+ <!-- TODAY -->
+ <section id="v-today" class="hidden">
+  <div class="duebar hidden" id="dueBar"><span id="dueText"></span><button type="button" id="dueGo">Open list</button></div>
+  <div class="hero fade">
+   <span>This month, family expenses</span>
+   <b id="heroOut">0 RWF</b>
+   <div class="heroChips" id="heroChips"></div>
+  </div>
+  <input id="shots" type="file" accept="image/*" multiple class="hidden">
+  <input id="paperPic" type="file" accept="image/*" class="hidden">
+  <div class="tiles">
+   <button type="button" class="tile t-yellow fade" id="pickShots"><i class="ic">📷</i><b>Scan screenshots</b><span>M-Money payment SMS</span></button>
+   <button type="button" class="tile t-navy fade" id="pickPaper"><i class="ic">🧾</i><b>Read a paper</b><span>Receipt or notebook</span></button>
+   <button type="button" class="tile fade" id="openPaste"><i class="ic">💬</i><b>Paste SMS</b><span>Copied from Messages</span></button>
+   <button type="button" class="tile fade" data-go="buy"><i class="ic">🛒</i><b>Things to buy</b><span id="tileBuy">Shopping list</span></button>
+   <button type="button" class="tile fade" data-go="report"><i class="ic">📊</i><b>Report</b><span id="tileReport">This month</span></button>
+   <button type="button" class="tile fade" data-go="history"><i class="ic">🗂️</i><b>History</b><span id="tileHistory">All expenses</span></button>
+  </div>
+  <div class="progress hidden" id="ocrBar"><i></i></div>
+  <p class="muted" id="ocrMsg"></p>
+  <p class="muted" id="paperMsg"></p>
+  <div id="tagCard">
+   <h2 class="sec">What was this for?</h2>
+   <div class="tgrid" id="untagged"></div>
+  </div>
+  <h2 class="sec">Today</h2>
+  <div class="heroChips" id="todayTotals" style="margin-bottom:10px"></div>
+  <div class="tgrid" id="todayList"></div>
+ </section>
+
+ <!-- HISTORY -->
+ <section id="v-history" class="hidden">
+  <div class="card">
+   <div class="chips" id="histFilter"></div>
+   <div class="row" style="margin-top:12px">
+    <button class="ghost" id="addManual" type="button">Add by hand</button>
+    <button class="ghost" id="csvAll" type="button">Download CSV</button>
+   </div>
+  </div>
+  <div id="histList"></div>
+ </section>
+
+ <!-- REPORT -->
+ <section id="v-report" class="hidden">
+  <div class="card noprint">
+   <div class="row">
+    <button class="ghost" id="mPrev" type="button" aria-label="Previous month" style="flex:0 0 52px">‹</button>
+    <h2 id="mTitle" style="text-align:center;margin:0"></h2>
+    <button class="ghost" id="mNext" type="button" aria-label="Next month" style="flex:0 0 52px">›</button>
+   </div>
+  </div>
+  <div id="report"></div>
+  <div class="row noprint" style="margin-bottom:20px">
+   <button class="primary" id="printBtn" type="button">Save as PDF / Print</button>
+   <button class="ghost" id="csvMonth" type="button">Month CSV</button>
+  </div>
+ </section>
+
+ <!-- BUY -->
+ <section id="v-buy" class="hidden">
+  <div class="card">
+   <h2>Add something to buy</h2>
+   <form id="buyForm">
+    <label for="bName">What to buy</label><input id="bName" placeholder="Milk, school shoes, gas refill" autocomplete="off">
+    <label for="bNote">Note (optional)</label><input id="bNote" placeholder="2 packets, size 32, from Simba" autocomplete="off">
+    <label for="bWhen">Remind me (optional)</label><input id="bWhen" type="datetime-local">
+    <label for="bRepeat">Repeat</label>
+    <select id="bRepeat"><option value="none">Once</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select>
+    <p class="err" id="buyErr"></p>
+    <button class="primary" type="submit" style="margin-top:12px">Add to list</button>
+   </form>
+  </div>
+  <div class="card">
+   <h2>Add from a picture</h2>
+   <p class="muted">Take a photo of a handwritten or printed shopping list. The app reads it and adds the items for you to confirm.</p>
+   <input id="listPic" type="file" accept="image/*" class="hidden">
+   <button class="ghost" id="pickList" type="button" style="width:100%">Read a picture of my list</button>
+   <p class="muted" id="picMsg"></p>
+  </div>
+  <div class="card"><h2 id="toBuyTitle">To buy</h2><div id="toBuy"></div></div>
+  <div class="card"><h2>Bought</h2><div id="bought"></div></div>
+ </section>
+
+ <!-- FAMILY -->
+ <section id="v-family" class="hidden">
+  <div class="card hidden" id="spouseCard">
+   <h2>Invite your spouse</h2>
+   <p class="muted">Create your spouse's own sign-in. They see the same family expenses, reports and shopping list, on their own phone.</p>
+   <form id="spouseForm">
+    <label for="sName">Spouse's name</label><input id="sName" autocomplete="off">
+    <label for="sUser">Username for them (small letters, no spaces)</label><input id="sUser" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <label for="sPass">Password for them (8 characters or more)</label><input id="sPass" autocomplete="off" autocapitalize="none">
+    <label for="sPass2">Type the password again</label><input id="sPass2" autocomplete="off" autocapitalize="none">
+    <p class="err" id="spouseErr"></p>
+    <button class="primary" type="submit" style="margin-top:12px">Create spouse account</button>
+   </form>
+   <div id="inviteBox" class="hidden" style="margin-top:12px">
+    <p class="ok" id="inviteOk"></p>
+    <textarea id="inviteText" rows="6" readonly></textarea>
+    <div class="row" style="margin-top:8px">
+     <a class="primary" id="inviteWa" href="#" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:44px;font-weight:600">Send on WhatsApp</a>
+     <button class="ghost" id="inviteCopy" type="button">Copy message</button>
+    </div>
+   </div>
+  </div>
+  <div class="card">
+   <h2 id="famTitle">Family</h2>
+   <div id="famList"></div>
+   <p class="muted" id="famNote"></p>
+  </div>
+  <div class="card hidden" id="addMemberCard">
+   <h2>Add a family member</h2>
+   <form id="memberForm">
+    <label for="mName">Name</label><input id="mName" autocomplete="off">
+    <label for="mUser">Username (small letters, no spaces)</label><input id="mUser" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <label for="mPass">Password (8 characters or more)</label><input id="mPass" autocomplete="off" autocapitalize="none">
+    <p class="err" id="memberErr"></p><p class="ok" id="memberOk"></p>
+    <button class="primary" type="submit">Add member</button>
+   </form>
+  </div>
+  <div class="card">
+   <p class="muted">You can stay signed in on several phones and computers at once. Signing out here signs out only this device.</p>
+   <button class="ghost" id="signOut" type="button" style="width:100%">Sign out on this device</button>
+  </div>
+  <div class="card">
+   <h2>Delete my account</h2>
+   <p class="muted" id="deleteNote">This permanently deletes your sign-in.</p>
+   <button class="ghost" id="deleteMe" type="button" style="width:100%;color:var(--red);border-color:var(--red)">Delete my account</button>
+   <p class="muted" style="margin-top:10px"><a href="privacy.html" style="color:inherit">Privacy policy</a> · Help: alexis@sheer-love-rwanda.org</p>
+  </div>
+ </section>
+</main>
+
+<nav id="nav" class="hidden">
+ <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+ <button data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
+ <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Report</button>
+ <button data-v="buy"><span style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h11l2-8H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><b id="buyBadge" class="badge hidden"></b></span>Buy</button>
+ <button data-v="family"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 20c0-2 1.5-4 4-4s3 1.5 3 4"/></svg>Family</button>
+</nav>
+
+<dialog id="pasteDlg">
+ <div class="in">
+  <h2>Paste an M-Money SMS</h2>
+  <p class="muted">In Messages, press and hold the SMS, tap Copy, then paste here.</p>
+  <textarea id="pasteBox" rows="5" placeholder="Paste the message here"></textarea>
+  <div class="row" style="margin-top:12px"><button class="ghost" type="button" id="pasteClose">Close</button><button class="primary" id="pasteBtn" type="button">Save</button></div>
+ </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="editDlg">
+ <form class="in" id="editForm" method="dialog">
+  <h2 id="editTitle">Expense</h2>
+  <label>What was it for?</label>
+  <div class="chips" id="editCat"></div>
+  <label for="eNote">Note</label><input id="eNote" placeholder="For example: school fees, fuel, rent">
+  <label for="eAmount">Amount (RWF)</label><input id="eAmount" type="number" inputmode="numeric" min="0">
+  <label for="eWho">Other person or business</label><input id="eWho">
+  <label for="eDate">Date and time</label><input id="eDate" type="datetime-local">
+  <p class="muted" id="eMeta"></p>
+  <p class="err" id="editErr"></p>
+  <div class="row" style="margin-top:12px">
+   <button class="ghost" value="cancel" type="button" id="eCancel">Cancel</button>
+   <button class="primary" type="button" id="eSave">Save</button>
+  </div>
+  <button class="ghost" type="button" id="eDelete" style="width:100%;margin-top:10px;color:var(--red)">Delete expense</button>
+ </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="parser.js?v=11"></script>
+<script src="app.js?v=11"></script>
+</body>
+</html>
