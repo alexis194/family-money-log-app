@@ -1,8 +1,10 @@
 # Codemagic builds the Family Money Log iPhone app and sends it to TestFlight.
+# Capacitor 9: the iOS project uses the UIScene life cycle (Xcode 27 apps without it crash on launch),
+# Swift Package Manager (no CocoaPods, no .xcworkspace) and iOS 16 or later.
 # Before the first build:
-#   1. Apple Developer: register the bundle ID com.amani.familymoneylog
+#   1. Apple Developer: register the bundle ID com.amani.familymoneylog, and an App Store profile for it
 #   2. App Store Connect: create the app "Family Money Log" with that bundle ID
-#   3. Codemagic > Team settings > Integrations > App Store Connect: the key name below must match yours
+#   3. Codemagic: fetch that profile into Code signing identities; the key name below must match yours
 workflows:
   family-money-log-ios:
     name: Family Money Log iOS
@@ -14,35 +16,24 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.amani.familymoneylog
-      node: 22
+      node: 24
       xcode: latest
-      cocoapods: default
     scripts:
       - name: Install packages
         script: npm install
       - name: Create the iOS project
         script: |
           if [ ! -d ios ]; then npx cap add ios; fi
+      - name: Check the app uses the scene life cycle (or it crashes on launch)
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest" $PLIST
+          grep -rq "UIWindowSceneDelegate\|WindowGroup" ios/App/App || { echo "No scene delegate found. Use Capacitor 9 or add the UIScene life cycle."; exit 1; }
+          grep -h "IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj | sort -u
       - name: App icon and splash
         script: npx capacitor-assets generate --ios --iconBackgroundColor '#13204a' --splashBackgroundColor '#13204a'
-      - name: Set minimum iOS to 15 (needed by Xcode 27)
-        script: |
-          cd ios/App
-          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" Podfile
-          sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" App.xcodeproj/project.pbxproj
-          if ! grep -q "FMLOG_MIN_IOS" Podfile; then
-            cat >> Podfile <<'RUBY'
-
-          # FMLOG_MIN_IOS: every pod must target iOS 15 for Xcode 27
-          post_integrate do |installer|
-            installer.pods_project.targets.each do |t|
-              t.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0' }
-            end
-            installer.pods_project.save
-          end
-          RUBY
-          fi
-          grep -n "platform :ios" Podfile
+      - name: Add Capacitor scripts to the web app (plugins need them, there is no bundler)
+        script: python3 scripts/add-capacitor-js.py
       - name: Copy the web app into iOS
         script: npx cap sync ios
       - name: Permissions and settings
@@ -59,12 +50,13 @@ workflows:
         script: xcode-project use-profiles
       - name: Set version and build number
         script: |
-          cd ios/App
-          agvtool new-marketing-version 1.0
-          agvtool new-version -all $BUILD_NUMBER
+          PBX=ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = 1.0;/g" $PBX
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" $PBX
+          grep -h "MARKETING_VERSION\|CURRENT_PROJECT_VERSION" $PBX | sort -u
       - name: Build the app
         script: |
-          xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App" || {
+          xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App" || {
             echo "===== Xcode errors ====="
             grep -h -E "error:|error :|Error:" /tmp/xcodebuild_logs/*.log | sort -u | head -60
             exit 1
